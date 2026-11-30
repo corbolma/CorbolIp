@@ -54,6 +54,7 @@ namespace CorbolIp
             btnNew = new Button { Text = L.T("Nuova conversazione", "New conversation"), Size = new Size(160, 30), Location = new Point(202 + explainW, top) };
             // riga con il servizio e l'account: il riquadro delle risposte si accorcia di quanto serve, la finestra non cambia
             lblService = new Label { AutoSize = false, AutoEllipsis = true, Location = new Point(16, top + 37), Size = new Size(width, 18), ForeColor = Color.DimGray };
+            AiWeb.Mark(lblService);   // pallino verde con la ricerca su internet attiva
             txtAi = new TextBox
             {
                 Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BackColor = Color.White,
@@ -83,6 +84,7 @@ namespace CorbolIp
             var p = AiSettings.CurrentProvider();
             string s = p != null ? ClaudeCodeProvider.DisplayNameOf(p) : L.T("non configurato", "not set up");
             lblService.Text = L.F("Servizio: {0}", "Service: {0}", s);
+            lblService.Invalidate();
         }
 
         protected void SetAiButtons(bool on)
@@ -268,6 +270,13 @@ namespace CorbolIp
                     if (aiCts == cts) ShowAi(head + shown);
                 });
             };
+            var ccp = prov as ClaudeCodeProvider;
+            if (ccp != null && ccp.Web)   // ricerche su internet: una riga "» " come i controlli (non entra nella risposta)
+                ccp.ToolUse = use =>
+                {
+                    lock (acc) acc.Append((acc.Length > 0 && acc[acc.Length - 1] != '\n' ? "\n" : "") + "» " + AiWeb.Note(use).Trim('(', ')') + "\n\n");
+                    refresh();
+                };
             int calls = 0;
             req.RunTool = delegate (AiToolCall c)
             {

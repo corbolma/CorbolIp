@@ -521,7 +521,16 @@ namespace CorbolIp
             }));
             menu.Items.Add(Mi("Storico rete...", "Network history...", delegate { ShowHistory(); }));
             menu.Items.Add(Mi("Ping ricevuti...", "Pings received...", delegate { PingForm.ShowOnce(tray.Icon); }));
-            menu.Items.Add(Mi("Assistente AI...", "AI assistant...", delegate { AiSettingsForm.ShowOnce(tray.Icon, null); }));
+            var miAi = Mi("Assistente AI...", "AI assistant...", delegate { AiSettingsForm.ShowOnce(tray.Icon, null); });
+            menu.Items.Add(miAi);
+            // ricerca su internet attiva: pallino verde accanto a "Assistente AI..." (e nel suggerimento)
+            menu.Opening += delegate
+            {
+                bool web = AiSettings.WebActive;
+                miAi.Image = web ? AiWeb.Dot((int)Math.Round(10 * menu.DeviceDpi / 96.0)) : null;
+                miAi.ImageScaling = ToolStripItemImageScaling.None;
+                miAi.ToolTipText = web ? AiWeb.Tip : null;
+            };
             menu.Items.Add(Corbol.Link.OpenInMenu(L.T("App Corbol", "Corbol apps"), null));
             if (demoArgs == null) StartLink();
             var miEvents = Mi("Registro eventi", "Event log", null);
