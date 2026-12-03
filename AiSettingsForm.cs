@@ -182,7 +182,9 @@ namespace CorbolIp
             };
             y += 58;
 
-            btnTest = new Button { Text = L.T("Prova connessione", "Test connection"), Location = new Point(L0, y), Size = new Size(150, 30) };
+            // da qui la fascia in basso, sempre visibile: sopra si scorre se lo schermo è basso
+            int yFoot = y;
+            btnTest =new Button { Text = L.T("Prova connessione", "Test connection"), Location = new Point(L0, y), Size = new Size(150, 30) };
             btnTest.Click += delegate { Test(); };
             lblTest = new Label { AutoSize = false, Location = new Point(L0 + 158, y + 1), Size = new Size(470 - 158, 46), ForeColor = Grey };
             y += 54;
@@ -193,12 +195,19 @@ namespace CorbolIp
             AcceptButton = btnOk;
             CancelButton = btnCancel;
 
-            Controls.AddRange(new Control[] { chkOn, rLocal, rClaude, rClaudeCode, rOpenAi, chkAnon, btnTest, lblTest, btnOk, btnCancel,
-                                              Help.Button(this, Help.Assistant, new Point(L0 + 470 - 234, y)) });
-            Controls.AddRange(ccCtl.ToArray());
-            Controls.AddRange(localCtl.ToArray());
-            Controls.AddRange(claudeCtl.ToArray());
-            Controls.AddRange(oaCtl.ToArray());
+            var body = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+            var foot = new Panel { Dock = DockStyle.Bottom, Height = y + 44 - yFoot };
+            foreach (Control c in Controls.Cast<Control>().ToList()) body.Controls.Add(c);   // la nota aggiunta sopra
+            body.Controls.AddRange(new Control[] { chkOn, rLocal, rClaude, rClaudeCode, rOpenAi, chkAnon });
+            body.Controls.AddRange(ccCtl.ToArray());
+            body.Controls.AddRange(localCtl.ToArray());
+            body.Controls.AddRange(claudeCtl.ToArray());
+            body.Controls.AddRange(oaCtl.ToArray());
+            var footCtl = new Control[] { btnTest, lblTest, btnOk, btnCancel, Help.Button(this, Help.Assistant, new Point(L0 + 470 - 234, y)) };
+            foreach (var c in footCtl) c.Top -= yFoot;
+            foot.Controls.AddRange(footCtl);
+            Controls.Add(body);
+            Controls.Add(foot);   // aggiunto dopo: si aggancia in basso per primo, il corpo riempie il resto
             ClientSize = new Size(L0 * 2 + 470, y + 44);
 
             // valori salvati
@@ -255,6 +264,18 @@ namespace CorbolIp
             foreach (var c in oaCtl) c.Enabled = on && rOpenAi.Checked;
             if (downloader.Busy) btnDownload.Enabled = true; // si può sempre interrompere
             else if (lblLocal != null) UpdateLocal();
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);   // qui la scala per i DPI è già applicata
+            // non più alta dello schermo (portatili): il corpo scorre, i pulsanti restano in fondo
+            var wa = Screen.FromPoint(Cursor.Position).WorkingArea;
+            if (Height > wa.Height)
+            {
+                Size = new Size(Width + SystemInformation.VerticalScrollBarWidth, wa.Height);
+                Location = new Point(wa.Left + (wa.Width - Width) / 2, wa.Top);
+            }
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
