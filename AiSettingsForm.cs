@@ -70,7 +70,7 @@ namespace CorbolIp
             y += 54;
 
             // ---- assistente locale ----
-            rLocal = new RadioButton { Text = L.T("Assistente locale sul PC (Qwen): nessuna chiave, i dati non escono", "Local assistant on this PC (Qwen): no key, data stays here"), AutoSize = true, Location = new Point(L0, y) };
+            rLocal = new RadioButton { Text = L.T("Assistente locale sul PC: nessuna chiave, i dati non escono", "Local assistant on this PC: no key, data stays here"), AutoSize = true, Location = new Point(L0, y) };
             y += 26;
             cbLocalModel = new ComboBox { Location = new Point(L1, y), Width = W, DropDownStyle = ComboBoxStyle.DropDownList };
             var rec = AiCatalog.Recommended();

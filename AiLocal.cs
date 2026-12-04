@@ -1,4 +1,4 @@
-// Assistente locale (ripreso da CorbolPad): Qwen3.5 con llama-server (llama.cpp) in un processo separato, sul PC.
+// Assistente locale (ripreso da CorbolPad): Qwen3.5 (o Phi-4-mini, SmolLM3) con llama-server (llama.cpp) in un processo separato, sul PC.
 // Niente chiave API e i dati non escono dal computer.
 //   - Modello e llama-server si scaricano solo quando l'utente lo chiede, in %LOCALAPPDATA%\CorbolIp\ai;
 //     se CorbolPad li ha già scaricati (%LOCALAPPDATA%\CorbolPad\ai) si usano quelli.
@@ -28,10 +28,12 @@ namespace CorbolIp
     {
         public string Id, Name, FileName, Url, Sha256, License;
         public long Size, MinRam;
+        public bool Alternative;     // in elenco ma mai proposto come "consigliato"
     }
 
     // Modelli proposti per l'assistente locale. Solo licenze Apache 2.0 o MIT, scaricabili senza account.
-    // Qwen3.5 (Alibaba) nella quantizzazione Q4_K_M di unsloth; l'URL punta a un commit preciso del repository,
+    // Qwen3.5 (Alibaba), più Phi-4-mini (Microsoft, MIT) e SmolLM3 (Hugging Face, Apache 2.0) come alternative,
+    // tutti nella quantizzazione Q4_K_M di unsloth; l'URL punta a un commit preciso del repository,
     // così il file non può cambiare sotto i piedi e lo SHA-256 resta valido.
     static class AiCatalog
     {
@@ -57,6 +59,24 @@ namespace CorbolIp
                 Size = 2740937888,
                 Sha256 = "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
                 MinRam = 16L << 30
+            },
+            new AiModel
+            {
+                Id = "smollm3-3b", Name = "SmolLM3 3B", License = "Apache 2.0",
+                FileName = "SmolLM3-3B-Q4_K_M.gguf",
+                Url = "https://huggingface.co/unsloth/SmolLM3-3B-GGUF/resolve/a7bc17204c8a326d6bd6e466e076959eddae2025/SmolLM3-3B-Q4_K_M.gguf",
+                Size = 1915306528,
+                Sha256 = "4de907d2d388a5508fb7cb443a06effe14cce3518b0a78d3bdd9e74d9edce989",
+                MinRam = 8L << 30, Alternative = true
+            },
+            new AiModel
+            {
+                Id = "phi-4-mini", Name = "Phi-4-mini 3.8B", License = "MIT",
+                FileName = "Phi-4-mini-instruct-Q4_K_M.gguf",
+                Url = "https://huggingface.co/unsloth/Phi-4-mini-instruct-GGUF/resolve/78eb92a46fc37e6b524df991ed9aca9bc6aa7b80/Phi-4-mini-instruct-Q4_K_M.gguf",
+                Size = 2491874272,
+                Sha256 = "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a",
+                MinRam = 16L << 30, Alternative = true
             }
         };
 
@@ -69,7 +89,7 @@ namespace CorbolIp
         public static AiModel Recommended()
         {
             long ram = TotalRam();
-            return Models.LastOrDefault(m => ram <= 0 || ram >= m.MinRam * 15 / 16) ?? Models[0];
+            return Models.LastOrDefault(m => !m.Alternative && (ram <= 0 || ram >= m.MinRam * 15 / 16)) ?? Models[0];
         }
 
         // Motivo per cui questo PC non è adatto al modello, o null. La RAM "da 16 GB" vista da Windows è un po' meno.
@@ -597,7 +617,7 @@ namespace CorbolIp
                 TimeoutMs = 300000,   // su CPU lente la prima parola può tardare
                 Extra = new Dictionary<string, object>
                 {
-                    // Qwen3.5 "pensa" prima di rispondere: per spiegare una diagnosi non serve e rallenta
+                    // Qwen3.5 e SmolLM3 "pensano" prima di rispondere: per spiegare una diagnosi non serve e rallenta
                     { "chat_template_kwargs", new Dictionary<string, object> { { "enable_thinking", false } } },
                     // Temperatura bassa e niente "presence penalty": risposte fedeli ai dati (valori provati in CorbolPad)
                     { "temperature", 0.2 }, { "top_p", 0.8 }, { "top_k", 20 }, { "min_p", 0.0 }, { "presence_penalty", 0.0 }
