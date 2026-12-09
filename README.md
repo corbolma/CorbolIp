@@ -92,6 +92,18 @@ CorbolIp non raccoglie dati. Le uniche connessioni esterne sono la richiesta del
 The user interface is available in **English and Italian**: it follows the Windows display language and can be changed from the menu (*Lingua / Language*).
 **Translations are welcome**: adding a language is just a text file, no coding required — see [lang/README.md](lang/README.md).
 
+## App Corbol / Corbol apps
+Le app Corbol installate sullo stesso PC lavorano insieme: si aprono l'una con l'altra file e testi e si mandano comandi ([come funziona](https://github.com/corbolma/CorbolIp/wiki/App-Corbol)).
+The Corbol apps installed on the same PC work together: they open files and text in each other and exchange commands ([how it works](https://github.com/corbolma/CorbolIp/wiki/Corbol-apps)).
+
+| App | Italiano | English |
+|---|---|---|
+| [CorbolImg](https://github.com/corbolma/CorbolImg) | Visualizzatore di immagini con convertitore integrato | Image viewer with a built-in converter |
+| [CorbolMusic](https://github.com/corbolma/CorbolMusic) | Comporre musica con l'IA: spartito, ascolto, lezioni | Compose music with AI: score, playback, lessons |
+| [CorbolPad](https://github.com/corbolma/CorbolPad) | Blocco note a schede, veloce anche con file grandi | Tabbed notepad, fast even with large files |
+| [CorbolPrompt](https://github.com/corbolma/CorbolPrompt) | Terminale a schede con assistente IA e Lisp | Tabbed terminal with an AI assistant and Lisp |
+| [CorbolSys](https://github.com/corbolma/CorbolSys) | Monitor del sistema: CPU, RAM, GPU, dischi, rete | System monitor: CPU, RAM, GPU, disks, network |
+
 ## Componenti di terze parti / Third-party components
 CorbolIp non include componenti di terze parti. L'assistente locale, solo se lo attivi e premi *Scarica*, scarica sul PC:
 
