@@ -364,10 +364,10 @@ namespace CorbolIp
         readonly List<EventWaitHandle> cmdEvents = new List<EventWaitHandle>();
         bool tempFront; // portato in primo piano dalla Jump List, torna sotto quando clicchi altrove
 
-        static readonly string[] VpnWords = { "vpn", "wireguard", "wintun", "openvpn", "tap-windows", "fortinet", "forticlient",
+        internal static readonly string[] VpnWords = { "vpn", "wireguard", "wintun", "openvpn", "tap-windows", "fortinet", "forticlient",
             "anyconnect", "globalprotect", "pangp", "juniper", "pulse secure", "sonicwall", "zscaler", "tailscale",
             "zerotier", "nordlynx", "protonvpn", "check point", "netextender", "softether" };
-        static readonly string[] VirtualWords = { "hyper-v", "vethernet", "vmware", "virtualbox", "wsl", "docker",
+        internal static readonly string[] VirtualWords = { "hyper-v", "vethernet", "vmware", "virtualbox", "wsl", "docker",
             "bluetooth", "npcap", "loopback", "virtual adapter", "kernel debug" };
 
         readonly NotifyIcon tray;

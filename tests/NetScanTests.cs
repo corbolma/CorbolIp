@@ -1,0 +1,245 @@
+// Test automatici della scansione della rete (NetScan.cs).
+// Si lanciano con test-netscan.bat, che compila questo file insieme ai sorgenti dell'app (non entra in CorbolIp.exe).
+// Provano la parte che non ha bisogno della rete: subnet, MAC, produttori, tipo di dispositivo, NetBIOS.
+// "test-netscan.bat --live" fa anche una scansione vera della rete del PC e stampa cosa trova.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Net;
+using System.Text;
+
+namespace CorbolIp
+{
+    static class NetScanTests
+    {
+        static int fail, total;
+        static string section;
+
+        static void Section(string name) { section = name; }
+
+        static void Check(string what, object got, object expected)
+        {
+            total++;
+            string g = got == null ? "null" : got.ToString(), e = expected == null ? "null" : expected.ToString();
+            if (g == e) return;
+            fail++;
+            Console.WriteLine("FALLITO [" + section + "] " + what);
+            Console.WriteLine("    dato:   " + g);
+            Console.WriteLine("    atteso: " + e);
+        }
+
+        static uint U(string ip) { return NetScan.ToUint(IPAddress.Parse(ip)); }
+
+        static string RangeOf(string ip, int prefix)
+        {
+            uint first, last;
+            bool trimmed;
+            if (!NetScan.Range(U(ip), prefix, out first, out last, out trimmed)) return "nessuno";
+            return NetScan.FromUint(first) + "-" + NetScan.FromUint(last) + (trimmed ? " ristretta" : "");
+        }
+
+        static DeviceKind Kind(string mac, params int[] ports)
+        {
+            var d = new ScanDevice { Mac = NetScan.NormalizeMac(mac) };
+            string hint;
+            d.Vendor = NetScan.Vendor(d.Mac, out hint);
+            d.Hint = hint;
+            d.RandomMac = NetScan.IsRandomMac(d.Mac);
+            d.Ports.AddRange(ports);
+            return NetScan.Classify(d);
+        }
+
+        // Risposta NBSTAT costruita a mano: nomi (15 caratteri + suffisso + flag)
+        static byte[] NbstatReply(bool pointer, params object[] names)
+        {
+            var b = new List<byte> { 0x12, 0x34, 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 0 };
+            if (pointer) { b.Add(0xC0); b.Add(0x0C); }
+            else
+            {
+                b.Add(0x20);
+                for (int i = 0; i < 32; i++) b.Add((byte)(i < 2 ? (i == 0 ? 'C' : 'K') : 'A'));
+                b.Add(0);
+            }
+            b.AddRange(new byte[] { 0, 0x21, 0, 1, 0, 0, 0, 0 });
+            int n = names.Length / 3;
+            int rdlen = 1 + n * 18;
+            b.Add((byte)(rdlen >> 8)); b.Add((byte)rdlen);
+            b.Add((byte)n);
+            for (int i = 0; i < n; i++)
+            {
+                string name = (string)names[i * 3];
+                b.AddRange(Encoding.ASCII.GetBytes(name.PadRight(15)));
+                b.Add((byte)(int)names[i * 3 + 1]);
+                int flags = (int)names[i * 3 + 2];
+                b.Add((byte)(flags >> 8)); b.Add((byte)flags);
+            }
+            return b.ToArray();
+        }
+
+        static int Main(string[] args)
+        {
+            L.Set("it");
+
+            Section("indirizzi");
+            Check("ToUint", NetScan.ToUint(IPAddress.Parse("192.168.1.10")).ToString("X8"), "C0A8010A");
+            Check("FromUint", NetScan.FromUint(0x0A000001), "10.0.0.1");
+            Check("andata e ritorno", NetScan.FromUint(U("172.16.254.3")), "172.16.254.3");
+
+            Section("maschera");
+            Check("/24", NetScan.PrefixFromMask(IPAddress.Parse("255.255.255.0")), 24);
+            Check("/16", NetScan.PrefixFromMask(IPAddress.Parse("255.255.0.0")), 16);
+            Check("/22", NetScan.PrefixFromMask(IPAddress.Parse("255.255.252.0")), 22);
+            Check("/32", NetScan.PrefixFromMask(IPAddress.Parse("255.255.255.255")), 32);
+            Check("/0", NetScan.PrefixFromMask(IPAddress.Parse("0.0.0.0")), 0);
+            Check("non contigua", NetScan.PrefixFromMask(IPAddress.Parse("255.0.255.0")), -1);
+            Check("null", NetScan.PrefixFromMask(null), -1);
+
+            Section("intervallo");
+            Check("/24", RangeOf("192.168.1.37", 24), "192.168.1.1-192.168.1.254");
+            Check("/25 parte alta", RangeOf("192.168.1.200", 25), "192.168.1.129-192.168.1.254");
+            Check("/28", RangeOf("10.0.0.20", 28), "10.0.0.17-10.0.0.30");
+            Check("/30", RangeOf("10.0.0.5", 30), "10.0.0.5-10.0.0.6");
+            Check("/31", RangeOf("10.0.0.5", 31), "nessuno");
+            Check("/32", RangeOf("10.0.0.5", 32), "nessuno");
+            Check("/16 ristretta al /24 del PC", RangeOf("172.16.5.9", 16), "172.16.5.1-172.16.5.254 ristretta");
+            Check("/8 ristretta", RangeOf("10.20.30.40", 8), "10.20.30.1-10.20.30.254 ristretta");
+            Check("prefisso non valido", RangeOf("10.0.0.1", -1), "nessuno");
+
+            Section("MAC");
+            Check("trattini", NetScan.NormalizeMac("b8-27-eb-12-34-56"), "B8:27:EB:12:34:56");
+            Check("senza separatori", NetScan.NormalizeMac("B827EB123456"), "B8:27:EB:12:34:56");
+            Check("due punti", NetScan.NormalizeMac("b8:27:eb:12:34:56"), "B8:27:EB:12:34:56");
+            Check("zeri", NetScan.NormalizeMac("00-00-00-00-00-00"), "");
+            Check("broadcast", NetScan.NormalizeMac("FF-FF-FF-FF-FF-FF"), "");
+            Check("multicast", NetScan.NormalizeMac("01-00-5E-00-00-FB"), "");
+            Check("troppo corto", NetScan.NormalizeMac("B8:27:EB"), "");
+            Check("caratteri strani", NetScan.NormalizeMac("B8:27:EB:12:34:5G"), "");
+            Check("vuoto", NetScan.NormalizeMac(null), "");
+            Check("da byte", NetScan.MacFromBytes(new byte[] { 0xDC, 0xA6, 0x32, 1, 2, 3, 0, 0 }, 6), "DC:A6:32:01:02:03");
+            Check("da byte, lunghezza 0", NetScan.MacFromBytes(new byte[8], 0), "");
+
+            Section("MAC casuale");
+            Check("Android/iPhone (x2)", NetScan.IsRandomMac("12:34:56:78:9A:BC"), true);
+            Check("x6", NetScan.IsRandomMac("D6:11:22:33:44:55"), true);
+            Check("xA", NetScan.IsRandomMac("FA:11:22:33:44:55"), true);
+            Check("xE", NetScan.IsRandomMac("AE:11:22:33:44:55"), true);
+            Check("globale", NetScan.IsRandomMac("B8:27:EB:12:34:56"), false);
+            Check("QEMU non è casuale", NetScan.IsRandomMac("52:54:00:12:34:56"), false);
+            Check("vuoto", NetScan.IsRandomMac(""), false);
+
+            Section("produttore");
+            string hint;
+            Check("Raspberry Pi", NetScan.Vendor("DC:A6:32:00:00:01", out hint), "Raspberry Pi");
+            Check("Synology", NetScan.Vendor("00-11-32-AA-BB-CC", out hint) + "/" + hint, "Synology/nas");
+            Check("Brother", NetScan.Vendor("00:80:77:01:02:03", out hint) + "/" + hint, "Brother/printer");
+            Check("FRITZ!Box", NetScan.Vendor("3C:A6:2F:01:02:03", out hint), "AVM (FRITZ!Box)");
+            Check("sconosciuto", NetScan.Vendor("12:34:56:78:9A:BC", out hint) + "/" + hint, "/");
+            Check("MAC non valido", NetScan.Vendor("xyz", out hint), "");
+
+            Section("tabella dei produttori");
+            // ogni OUI deve essere di 6 cifre esadecimali e comparire una volta sola
+            var seen = new Dictionary<string, string>();
+            var rows = (string[])typeof(NetScan).GetField("VendorRows", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null);
+            var hints = new[] { "", "vm", "nas", "net", "phone", "media", "console", "iot", "camera", "printer", "voip" };
+            foreach (var row in rows)
+            {
+                var p = row.Split('|');
+                Check("tre campi: " + row, p.Length, 3);
+                if (p.Length != 3) continue;
+                Check("suggerimento noto: " + p[0], hints.Contains(p[1]), true);
+                foreach (var oui in p[2].Split(' '))
+                {
+                    Check("OUI valido: " + p[0] + " " + oui, oui.Length == 6 && oui.All(Uri.IsHexDigit) && oui == oui.ToUpperInvariant(), true);
+                    if (seen.ContainsKey(oui)) Check("OUI ripetuto " + oui, seen[oui], p[0]);
+                    seen[oui] = p[0];
+                }
+            }
+
+            Section("tipo di dispositivo");
+            Check("questo PC", NetScan.Classify(new ScanDevice { Self = true, Router = true }), DeviceKind.ThisPc);
+            Check("router", NetScan.Classify(new ScanDevice { Router = true, Hint = "printer" }), DeviceKind.Router);
+            Check("stampante dalla porta 9100", Kind("12:34:56:78:9A:BC", 9100, 80), DeviceKind.Printer);
+            Check("stampante dalla porta 631", Kind("", 631), DeviceKind.Printer);
+            Check("stampante dalla marca", Kind("00:80:77:01:02:03"), DeviceKind.Printer);
+            Check("NAS Synology con condivisioni", Kind("00:11:32:01:02:03", 445, 22, 443), DeviceKind.Nas);
+            Check("PC Windows (445)", Kind("00:1B:21:01:02:03", 445), DeviceKind.WindowsPc);
+            Check("PC Windows (3389)", Kind("", 3389), DeviceKind.WindowsPc);
+            Check("Linux con Samba", Kind("B8:27:EB:01:02:03", 445, 22), DeviceKind.Server);
+            Check("SSH", Kind("", 22), DeviceKind.Server);
+            Check("macchina virtuale", Kind("00:15:5D:01:02:03", 445, 3389), DeviceKind.Virtual);
+            Check("telecamera", Kind("44:19:B6:01:02:03", 80), DeviceKind.Camera);
+            Check("telefono VoIP", Kind("80:5E:C0:01:02:03", 80), DeviceKind.Voip);
+            Check("console", Kind("98:B6:E9:01:02:03"), DeviceKind.Console);
+            Check("Chromecast", Kind("F4:F5:D8:01:02:03"), DeviceKind.Media);
+            Check("domotica", Kind("24:0A:C4:01:02:03", 80), DeviceKind.Iot);
+            Check("access point", Kind("24:A4:3C:01:02:03", 443), DeviceKind.Network);
+            Check("iPhone", Kind("F0:18:98:01:02:03"), DeviceKind.Phone);
+            Check("Mac con condivisioni", Kind("F0:18:98:01:02:03", 445), DeviceKind.WindowsPc);
+            Check("MAC casuale", Kind("12:34:56:78:9A:BC"), DeviceKind.Phone);
+            Check("solo pagina web", Kind("", 80), DeviceKind.Web);
+            Check("niente di niente", Kind(""), DeviceKind.Unknown);
+            Check("nome: Google Home", NetScan.Classify(new ScanDevice { Name = "Google-Home-Mini.home" }), DeviceKind.Media);
+            Check("nome: TV LG", NetScan.Classify(new ScanDevice { Name = "LGwebOSTV" }), DeviceKind.Media);
+            Check("nome: telefono", NetScan.Classify(new ScanDevice { Name = "moto-g34-5G" }), DeviceKind.Phone);
+            Check("nome: stampante", NetScan.Classify(new ScanDevice { Name = "EPSONAADD56" }), DeviceKind.Printer);
+            Check("nome: switch di rete non è una console", NetScan.NameHint("switch-ufficio"), "");
+            Check("nome: le porte vincono", NetScan.Classify(new ScanDevice { Name = "iphone-di-mario", Ports = { 3389 } }), DeviceKind.WindowsPc);
+            Check("nome: la marca vince", NetScan.Classify(new ScanDevice { Name = "nas-tv", Hint = "printer" }), DeviceKind.Printer);
+            Check("nome vuoto", NetScan.NameHint(null), "");
+            Check("testo", NetScan.KindText(DeviceKind.Nas), "NAS");
+            Check("testo sconosciuto", NetScan.KindText(DeviceKind.Unknown), "Sconosciuto");
+            foreach (DeviceKind k in Enum.GetValues(typeof(DeviceKind)))
+                Check("testo per " + k, NetScan.KindText(k).Length > 0 && (k == DeviceKind.Unknown || NetScan.KindText(k) != "Sconosciuto"), true);
+
+            Section("NetBIOS");
+            var req = NetScan.NbstatRequest(0x1234);
+            Check("lunghezza richiesta", req.Length, 50);
+            Check("id", req[0].ToString("X2") + req[1].ToString("X2"), "1234");
+            Check("nome codificato", Encoding.ASCII.GetString(req, 13, 32), "CK" + new string('A', 30));
+            Check("tipo NBSTAT", req[47].ToString("X2"), "21");
+            var reply = NbstatReply(false, "WORKGROUP", 0x00, 0x8400, "UFFICIO-PC", 0x00, 0x0400, "UFFICIO-PC", 0x20, 0x0400);
+            Check("salta il gruppo", NetScan.ParseNbstat(reply, reply.Length), "UFFICIO-PC");
+            var reply2 = NbstatReply(true, "NAS", 0x20, 0x0400, "NAS", 0x00, 0x0400);
+            Check("con puntatore, salta il suffisso 0x20", NetScan.ParseNbstat(reply2, reply2.Length), "NAS");
+            var reply3 = NbstatReply(false, "GRUPPO", 0x00, 0x8000);
+            Check("solo gruppo", NetScan.ParseNbstat(reply3, reply3.Length), "");
+            Check("troncata", NetScan.ParseNbstat(reply, 40), "");
+            Check("vuota", NetScan.ParseNbstat(new byte[0], 0), "");
+            Check("null", NetScan.ParseNbstat(null, 0), "");
+
+            Section("nome corto");
+            Check("dominio", NetScan.ShortName("nas.fritz.box"), "nas");
+            Check("senza dominio", NetScan.ShortName("PC-MAURO"), "PC-MAURO");
+            Check("indirizzo", NetScan.ShortName("192.168.1.5"), "192.168.1.5");
+            Check("vuoto", NetScan.ShortName(null), "");
+
+            Console.WriteLine(fail == 0 ? "Tutti i " + total + " controlli passati." : fail + " controlli falliti su " + total + ".");
+
+            if (args.Contains("--live")) Live();
+            return fail == 0 ? 0 : 1;
+        }
+
+        // Scansione vera della rete del PC: non è un test, serve a vedere cosa trova
+        static void Live()
+        {
+            var nets = NetScan.Networks();
+            Console.WriteLine();
+            Console.WriteLine("Reti: " + nets.Count + (NetScan.VpnActive() ? " (VPN attiva)" : "") + (NetScan.Domain().Length > 0 ? " (dominio " + NetScan.Domain() + ")" : ""));
+            foreach (var n in nets)
+                Console.WriteLine("  " + n.Adapter + ": " + n.Local + "/" + n.Prefix + " gw " + n.Gateway + " -> " + n.RangeText + " (" + n.Count + ")" + (n.Trimmed ? " ristretta" : ""));
+            if (nets.Count == 0) return;
+            var sw = Stopwatch.StartNew();
+            var stages = new Dictionary<ScanStage, long>();
+            var list = NetScan.Scan(nets[0], null, (s, a, b) => { lock (stages) if (!stages.ContainsKey(s)) stages[s] = sw.ElapsedMilliseconds; }, null);
+            Console.WriteLine("Trovati " + list.Count + " dispositivi in " + sw.ElapsedMilliseconds + " ms (" +
+                string.Join(", ", stages.Select(kv => kv.Key + " da " + kv.Value + " ms")) + ")");
+            foreach (var d in list)
+                Console.WriteLine(string.Format("  {0,-15} {1,-17} {2,5} {3,-22} {4,-18} {5,-26} {6}",
+                    d.Ip, d.Mac.Length > 0 ? d.Mac : "-", d.Rtt >= 0 ? d.Rtt + "ms" : "-",
+                    NetScan.ShortName(d.Name) + (d.NameFrom.Length > 0 ? " (" + d.NameFrom + ")" : ""),
+                    d.Vendor + (d.RandomMac ? "MAC casuale" : ""), NetScan.KindText(d.Kind),
+                    string.Join(",", d.Ports.Select(p => p.ToString()))));
+        }
+    }
+}
