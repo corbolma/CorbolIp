@@ -292,11 +292,10 @@ namespace CorbolIp
         {
             switch (p)
             {
-                case 445: return L.T("cartelle condivise", "shared folders");
+                case 445: return L.T("condivisioni", "shares");
                 case 3389: return L.T("Desktop remoto", "Remote Desktop");
                 case 22: return "SSH";
-                case 80: return "web";
-                case 443: return "web (https)";
+                case 80: case 443: return "web";
                 case 9100: case 631: return L.T("stampa", "printing");
                 default: return p.ToString();
             }

@@ -11,7 +11,7 @@ namespace CorbolIp
 {
     static class Help
     {
-        public const string Guide = "", Diagnostics = "diag", History = "history", SpeedTest = "speed", Assistant = "ai";
+        public const string Guide = "", Diagnostics = "diag", History = "history", SpeedTest = "speed", Assistant = "ai", Devices = "devices";
         const string Wiki = "https://github.com/corbolma/CorbolIp/wiki/";
 
         // Sezione della guida utente (ancore generate da GitHub dai titoli della wiki)
@@ -23,6 +23,7 @@ namespace CorbolIp
                 case History: return it ? "storico-rete" : "network-history";
                 case SpeedTest: return it ? "test-velocità" : "speed-test";
                 case Assistant: return it ? "assistente-ai" : "ai-assistant";
+                case Devices: return it ? "dispositivi-in-rete" : "network-devices";
                 default: return "";
             }
         }

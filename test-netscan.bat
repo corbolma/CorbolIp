@@ -13,7 +13,7 @@ cd /d "%~dp0"
 "%CSC%" /nologo /codepage:65001 /target:exe /out:tests\NetScanTests.exe /main:CorbolIp.NetScanTests /nowarn:0162,0168,0169,0219,0414,0649 ^
   /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Web.Extensions.dll /r:System.Security.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll ^
   /r:"%WPF%\PresentationFramework.dll" /r:"%WPF%\PresentationCore.dll" /r:"%WPF%\WindowsBase.dll" /r:System.Xaml.dll ^
-  CorbolIp.cs SpeedTest.cs Diagnostics.cs DiagTools.cs NetEvents.cs NetStats.cs AiChat.cs HistoryForm.cs Help.cs Welcome.cs Ai.cs AiLocal.cs ClaudeCode.cs AiSettingsForm.cs Anon.cs Version.cs Lang.cs OldApp.cs TaskbarButton.cs PingWatch.cs PingForm.cs CorbolLink.cs NetScan.cs ^
+  CorbolIp.cs SpeedTest.cs Diagnostics.cs DiagTools.cs NetEvents.cs NetStats.cs AiChat.cs HistoryForm.cs Help.cs Welcome.cs Ai.cs AiLocal.cs ClaudeCode.cs AiSettingsForm.cs Anon.cs Version.cs Lang.cs OldApp.cs TaskbarButton.cs PingWatch.cs PingForm.cs CorbolLink.cs NetScan.cs NetScanForm.cs ^
   tests\NetScanTests.cs
 if errorlevel 1 (
   echo Compilazione dei test fallita.

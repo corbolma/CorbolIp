@@ -217,7 +217,41 @@ namespace CorbolIp
             Console.WriteLine(fail == 0 ? "Tutti i " + total + " controlli passati." : fail + " controlli falliti su " + total + ".");
 
             if (args.Contains("--live")) Live();
+            int shot = Array.IndexOf(args, "--shot");
+            if (shot >= 0 && shot + 1 < args.Length) Shots(args[shot + 1]);
             return fail == 0 ? 0 : 1;
+        }
+
+        // "--shot cartella": fotografa la finestra fuori schermo (demo in italiano e inglese, e una scansione vera)
+        static void Shots(string dir)
+        {
+            System.Windows.Forms.Application.EnableVisualStyles();
+            Shot(System.IO.Path.Combine(dir, "netscan-demo-it.png"), "it", true);
+            Shot(System.IO.Path.Combine(dir, "netscan-demo-en.png"), "en", true);
+            Shot(System.IO.Path.Combine(dir, "netscan-live.png"), "it", false);
+            Console.WriteLine("Foto in " + dir);
+        }
+
+        static void Shot(string path, string lang, bool demo)
+        {
+            L.Set(lang);
+            var f = new NetScanForm(null, demo) { StartPosition = System.Windows.Forms.FormStartPosition.Manual, Location = new System.Drawing.Point(-4000, -4000), ShowInTaskbar = false };
+            f.Show();
+            var sw = Stopwatch.StartNew();
+            // aspetta la fine della scansione (al massimo 30 s)
+            while (sw.ElapsedMilliseconds < 30000)
+            {
+                System.Windows.Forms.Application.DoEvents();
+                System.Threading.Thread.Sleep(50);
+                if (sw.ElapsedMilliseconds > 500 && !(bool)typeof(NetScanForm).GetField("scanning", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(f)) break;
+            }
+            using (var bmp = new System.Drawing.Bitmap(f.Width, f.Height))
+            {
+                f.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, f.Width, f.Height));
+                bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+            }
+            f.Close();
+            f.Dispose();
         }
 
         // Scansione vera della rete del PC: non è un test, serve a vedere cosa trova

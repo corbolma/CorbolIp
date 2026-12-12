@@ -45,7 +45,7 @@ namespace CorbolIp
                 Environment.Exit(PingWatch.SetLogging(args[1].Equals("on", StringComparison.OrdinalIgnoreCase), args.Length > 2 ? args[2] : null));
                 return;
             }
-            // /demo [light] [vpn] [compact] [en]: finestra con dati fittizi per gli screenshot, indipendente dall'istanza normale
+            // /demo [light] [vpn] [compact] [en] [netscan]: finestra con dati fittizi per gli screenshot, indipendente dall'istanza normale
             if (args.Length > 0 && args[0].Equals("/demo", StringComparison.OrdinalIgnoreCase))
             {
                 Application.EnableVisualStyles();
@@ -519,6 +519,7 @@ namespace CorbolIp
             {
                 DiagnosticsForm.ShowOnce(tray.Icon, DiagSnapshotNow, demo);
             }));
+            menu.Items.Add(Mi("Dispositivi in rete...", "Network devices...", delegate { NetScanForm.ShowOnce(tray.Icon, demo); }));
             menu.Items.Add(Mi("Storico rete...", "Network history...", delegate { ShowHistory(); }));
             menu.Items.Add(Mi("Ping ricevuti...", "Pings received...", delegate { PingForm.ShowOnce(tray.Icon); }));
             var miAi = Mi("Assistente AI...", "AI assistant...", delegate { AiSettingsForm.ShowOnce(tray.Icon, null); });
@@ -716,6 +717,8 @@ namespace CorbolIp
                 NetEvents.Enabled = false;
                 NetStats.Enabled = false;
                 ResizeToContent();
+                // /demo netscan: apre subito "Dispositivi in rete" con dispositivi di esempio
+                if (opts.Contains("netscan")) Shown += delegate { NetScanForm.ShowOnce(Icon, true); };
                 return;
             }
 
