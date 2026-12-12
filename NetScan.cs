@@ -570,7 +570,8 @@ namespace CorbolIp
 
         // Scansione completa di una rete. "changed" riceve ogni dispositivo trovato o aggiornato (da thread diversi),
         // "progress" la fase e quanti passi sono fatti su quanti. Restituisce i dispositivi ordinati per indirizzo.
-        public static List<ScanDevice> Scan(ScanNet net, Action<ScanDevice> changed, Action<ScanStage, int, int> progress, Func<bool> cancelled)
+        // light: scansione leggera per l'avviso dei dispositivi nuovi (niente NetBIOS e niente porte)
+        public static List<ScanDevice> Scan(ScanNet net, Action<ScanDevice> changed, Action<ScanStage, int, int> progress, Func<bool> cancelled, bool light = false)
         {
             if (changed == null) changed = d => { };
             if (progress == null) progress = (s, a, b) => { };
@@ -643,9 +644,9 @@ namespace CorbolIp
                 {
                     string n = ReverseDns(d.Ip);
                     if (n.Length > 0) { d.Name = n; d.NameFrom = "dns"; }
-                    else if (!cancelled()) { n = Netbios(d.Ip); if (n.Length > 0) { d.Name = n; d.NameFrom = "netbios"; } }
+                    else if (!light && !cancelled()) { n = Netbios(d.Ip); if (n.Length > 0) { d.Name = n; d.NameFrom = "netbios"; } }
                 }
-                if (!cancelled())
+                if (!light && !cancelled())
                 {
                     var ports = OpenPorts(d.Ip, cancelled);
                     lock (d.Ports) { d.Ports.Clear(); d.Ports.AddRange(ports); }

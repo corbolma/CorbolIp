@@ -214,6 +214,8 @@ namespace CorbolIp
             Check("indirizzo", NetScan.ShortName("192.168.1.5"), "192.168.1.5");
             Check("vuoto", NetScan.ShortName(null), "");
 
+            DevicesTests();
+
             Console.WriteLine(fail == 0 ? "Tutti i " + total + " controlli passati." : fail + " controlli falliti su " + total + ".");
 
             if (args.Contains("--live")) Live();
@@ -226,9 +228,30 @@ namespace CorbolIp
         static void Shots(string dir)
         {
             System.Windows.Forms.Application.EnableVisualStyles();
+            // la scansione vera registra i dispositivi: in una cartella temporanea, non nei file dell'app installata
+            NetEvents.DataDirOverride = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "CorbolIpShots-" + Guid.NewGuid().ToString("N"));
+            NetEvents.Enabled = false;
+            NetDevices.Reload();
+            AiSettings.Enabled = true;   // per vedere anche il pulsante dell'assistente (le impostazioni non si salvano: nei test non c'è chi salva)
             Shot(System.IO.Path.Combine(dir, "netscan-demo-it.png"), "it", true);
             Shot(System.IO.Path.Combine(dir, "netscan-demo-en.png"), "en", true);
             Shot(System.IO.Path.Combine(dir, "netscan-live.png"), "it", false);
+            // finestra dell'assistente con l'elenco di esempio
+            L.Set("it");
+            var data = "Network: Wi-Fi, this PC is 192.168.1.50/24, router 192.168.1.1.\n192.168.1.12 | UFFICIO-PC | - | WindowsPc | Intel | 00:1B:21:5A:33:91 | 3 ms | 445 SMB | - | -";
+            var ai = (System.Windows.Forms.Form)Activator.CreateInstance(typeof(NetScanAiForm), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, null,
+                new object[] { null, data, new List<KeyValuePair<string, string>>() }, null);
+            ai.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
+            ai.Location = new System.Drawing.Point(-4000, -4000);
+            ai.ShowInTaskbar = false;
+            ai.Show();
+            for (int i = 0; i < 10; i++) { System.Windows.Forms.Application.DoEvents(); System.Threading.Thread.Sleep(30); }
+            using (var bmp = new System.Drawing.Bitmap(ai.Width, ai.Height))
+            {
+                ai.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, ai.Width, ai.Height));
+                bmp.Save(System.IO.Path.Combine(dir, "netscan-ai.png"), System.Drawing.Imaging.ImageFormat.Png);
+            }
+            ai.Close();
             Console.WriteLine("Foto in " + dir);
         }
 
@@ -254,6 +277,100 @@ namespace CorbolIp
             f.Dispose();
         }
 
+        static ScanDevice Dev(string ip, string mac, string name, bool self = false)
+        {
+            return new ScanDevice { Ip = IPAddress.Parse(ip), Mac = mac, Name = name, Self = self };
+        }
+
+        // Dispositivi già visti (NetDevices.cs), in una cartella temporanea: i file dell'app installata non si toccano
+        static void DevicesTests()
+        {
+            string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "CorbolIpTests-" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(dir);
+            NetEvents.DataDirOverride = dir;
+            NetEvents.Enabled = false;
+            NetDevices.Reload();
+            try
+            {
+                Section("dispositivi: file");
+                var k = new KnownDevice { Net = "gw AA:BB:CC:00:00:01", Key = "B8:27:EB:01:02:03", Ip = "192.168.1.7", Mac = "B8:27:EB:01:02:03",
+                                          Name = "pi.home", Label = "Raspberry\tdel\ngarage", First = new DateTime(2026, 12, 1, 9, 5, 0), Last = new DateTime(2026, 12, 12, 18, 30, 0) };
+                string line = NetDevices.Format(k);
+                Check("tabulazioni e a capo tolti dal nome", line.Split('\t').Length, 8);
+                var back = NetDevices.Parse(line);
+                Check("andata e ritorno: nome", back.Label, "Raspberry del garage");
+                Check("andata e ritorno: date", back.First.ToString("yyyy-MM-dd HH:mm") + " " + back.Last.ToString("yyyy-MM-dd HH:mm"), "2026-12-01 09:05 2026-12-12 18:30");
+                Check("andata e ritorno: rete", back.Net, "gw AA:BB:CC:00:00:01");
+                Check("riga corta", NetDevices.Parse("a\tb\tc") == null, true);
+                Check("data sbagliata", NetDevices.Parse("n\tk\t\t\t\t\tieri\toggi") == null, true);
+                Check("riga vuota", NetDevices.Parse("") == null, true);
+
+                Section("dispositivi: chiavi");
+                var net = new ScanNet { Local = IPAddress.Parse("192.168.1.4"), Prefix = 24 };
+                Check("rete dal MAC del router", NetDevices.NetKey(net, "7c-7d-21-b8-75-5e"), "gw 7C:7D:21:B8:75:5E");
+                Check("rete senza MAC del router", NetDevices.NetKey(net, ""), "net 192.168.1.0/24");
+                Check("rete /16 senza MAC", NetDevices.NetKey(new ScanNet { Local = IPAddress.Parse("10.1.2.3"), Prefix = 16 }, null), "net 10.1.0.0/16");
+                Check("dispositivo dal MAC", NetDevices.DeviceKey(Dev("192.168.1.9", "E0:BB:9E:AA:DD:56", "")), "E0:BB:9E:AA:DD:56");
+                Check("dispositivo senza MAC", NetDevices.DeviceKey(Dev("192.168.1.9", "", "")), "ip 192.168.1.9");
+
+                Section("dispositivi: scansioni");
+                string n1 = "gw 7C:7D:21:B8:75:5E";
+                var t0 = new DateTime(2026, 12, 12, 10, 0, 0);
+                var scan1 = new List<ScanDevice> { Dev("192.168.1.4", "58:96:71:C5:EB:84", "PC", true), Dev("192.168.1.1", "7C:7D:21:B8:75:5E", "router"), Dev("192.168.1.9", "E0:BB:9E:AA:DD:56", "EPSON") };
+                bool first;
+                var fresh = NetDevices.Record(n1, scan1, t0, out first);
+                Check("prima scansione della rete", first, true);
+                Check("alla prima scansione nessuno è nuovo", fresh.Count, 0);
+                Check("memorizzati", NetDevices.OfNet(n1).Count, 3);
+                var scan2 = new List<ScanDevice> { Dev("192.168.1.4", "58:96:71:C5:EB:84", "PC", true), Dev("192.168.1.1", "7C:7D:21:B8:75:5E", "router"),
+                                                   Dev("192.168.1.22", "E0:BB:9E:AA:DD:56", ""), Dev("192.168.1.15", "AA:E2:5A:5B:9C:34", "moto-g34-5G") };
+                fresh = NetDevices.Record(n1, scan2, t0.AddHours(1), out first);
+                Check("seconda scansione", first, false);
+                Check("un nuovo", string.Join(",", fresh.Select(d => d.Ip.ToString())), "192.168.1.15");
+                var epson = NetDevices.Find(n1, "E0:BB:9E:AA:DD:56");
+                Check("IP cambiato, stesso dispositivo", epson.Ip, "192.168.1.22");
+                Check("nome vecchio tenuto se ora manca", epson.Name, "EPSON");
+                Check("prima volta invariata", epson.First, t0);
+                Check("ultima volta aggiornata", epson.Last, t0.AddHours(1));
+                fresh = NetDevices.Record("net 10.0.0.0/24", new List<ScanDevice> { Dev("10.0.0.5", "AA:E2:5A:5B:9C:34", "") }, t0, out first);
+                Check("altra rete: è la sua prima scansione", first, true);
+                var self2 = NetDevices.Record(n1, new List<ScanDevice> { Dev("192.168.1.50", "11:22:33:44:55:66", "PC2", true) }, t0, out first);
+                Check("questo PC con un MAC nuovo non è 'nuovo'", self2.Count, 0);
+
+                Section("dispositivi: nomi");
+                NetDevices.SetLabel(n1, Dev("192.168.1.15", "AA:E2:5A:5B:9C:34", ""), "  Telefono di Anna ", t0);
+                Check("nome dato", NetDevices.Find(n1, "AA:E2:5A:5B:9C:34").Label, "Telefono di Anna");
+                NetDevices.SetLabel(n1, Dev("192.168.1.99", "02:00:00:00:00:99", ""), "Mai visto", t0);
+                Check("nome a un dispositivo non ancora memorizzato", NetDevices.Find(n1, "02:00:00:00:00:99").Label, "Mai visto");
+                NetDevices.Reload();
+                Check("il nome resta nel file", NetDevices.Find(n1, "AA:E2:5A:5B:9C:34").Label, "Telefono di Anna");
+                NetDevices.SetLabel(n1, Dev("192.168.1.15", "AA:E2:5A:5B:9C:34", ""), "", t0);
+                Check("nome tolto", NetDevices.Find(n1, "AA:E2:5A:5B:9C:34").Label, "");
+
+                Section("dispositivi: dimentica");
+                NetDevices.Forget(n1, "AA:E2:5A:5B:9C:34");
+                Check("dimenticato", NetDevices.Find(n1, "AA:E2:5A:5B:9C:34") == null, true);
+                fresh = NetDevices.Record(n1, scan2, t0.AddHours(2), out first);
+                Check("dimenticato: torna nuovo", string.Join(",", fresh.Select(d => d.Ip.ToString())), "192.168.1.15");
+
+                Section("dispositivi: descrizione");
+                L.Set("it");
+                var dd = Dev("192.168.1.15", "AA:E2:5A:5B:9C:34", "moto-g34-5G.home");
+                dd.RandomMac = true;
+                Check("con MAC casuale", NetDevices.Describe(dd, null), "moto-g34-5G (192.168.1.15, MAC casuale)");
+                var de = Dev("192.168.1.9", "E0:BB:9E:AA:DD:56", "");
+                de.Vendor = "Epson";
+                Check("senza nome", NetDevices.Describe(de, null), "(192.168.1.9, Epson)");
+                Check("con il nome dato", NetDevices.Describe(de, "Stampante ufficio"), "Stampante ufficio (192.168.1.9, Epson)");
+            }
+            finally
+            {
+                NetEvents.DataDirOverride = null;
+                NetDevices.Reload();
+                try { System.IO.Directory.Delete(dir, true); } catch { }
+            }
+        }
+
         // Scansione vera della rete del PC: non è un test, serve a vedere cosa trova
         static void Live()
         {
@@ -274,6 +391,20 @@ namespace CorbolIp
                     NetScan.ShortName(d.Name) + (d.NameFrom.Length > 0 ? " (" + d.NameFrom + ")" : ""),
                     d.Vendor + (d.RandomMac ? "MAC casuale" : ""), NetScan.KindText(d.Kind),
                     string.Join(",", d.Ports.Select(p => p.ToString()))));
+
+            // la risposta del verbo "scan" di CorbolLink (due volte: la seconda non ha più la "prima scansione")
+            NetEvents.DataDirOverride = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "CorbolIpLive-" + Guid.NewGuid().ToString("N"));
+            NetEvents.Enabled = false;
+            NetDevices.Reload();
+            var m = typeof(WidgetForm).GetMethod("NetScanText", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            m.Invoke(null, null);
+            Console.WriteLine();
+            Console.WriteLine("Verbo scan:");
+            Console.Write(m.Invoke(null, null));
+            var sw2 = Stopwatch.StartNew();
+            var fresh = NetDevices.WatchOnce(null);
+            Console.WriteLine("Scansione leggera dell'avviso: " + (fresh == null ? "non fatta" : fresh.Count + " nuovi") + " in " + sw2.ElapsedMilliseconds + " ms" +
+                              (fresh != null && fresh.Count > 0 ? ": " + string.Join(", ", fresh.Select(d => NetDevices.Describe(d, null))) : ""));
         }
     }
 }

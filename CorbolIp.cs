@@ -429,7 +429,7 @@ namespace CorbolIp
         string updVersion, updUrl, updSha; // ultima release più recente di questa (null = nessuna)
         int checkingUpd;
         DateTime lastUpdCheck = DateTime.MinValue;
-        bool balloonIsUpdate, balloonIsHistory;
+        bool balloonIsUpdate, balloonIsHistory, balloonIsDevices;
         WinTimer updTimer;
         TaskbarButton taskbarBtn;   // accende l'icona fissata sulla barra delle applicazioni mentre l'app è aperta
 
@@ -669,8 +669,9 @@ namespace CorbolIp
             {
                 if (balloonIsUpdate) { balloonIsUpdate = false; OfferUpdate(); }
                 else if (balloonIsHistory) { balloonIsHistory = false; ShowHistory(); }
+                else if (balloonIsDevices) { balloonIsDevices = false; NetScanForm.ShowOnce(tray.Icon, demo); }
             };
-            tray.BalloonTipClosed += delegate { balloonIsUpdate = balloonIsHistory = false; };
+            tray.BalloonTipClosed += delegate { balloonIsUpdate = balloonIsHistory = balloonIsDevices = false; };
 
             // ----- mouse: trascina per spostare, clic su un valore per copiarlo -----
             MouseDown += (s, e) => { if (e.Button == MouseButtons.Left) { pressing = true; downPt = e.Location; } };
@@ -769,6 +770,13 @@ namespace CorbolIp
                 if (autoUpdate && DateTime.Now - lastUpdCheck > TimeSpan.FromHours(24)) CheckUpdates(false);
             };
             updTimer.Start();
+
+            // Avviso dei dispositivi nuovi in rete (spento di default): controllo ogni minuto, scansione ogni 15
+            NetDevices.SaveSettings = SaveSettings;
+            lastWatch = DateTime.Now.AddMinutes(2 - NetDevices.WatchMinutes);   // la prima un paio di minuti dopo l'avvio
+            var watchTimer = new WinTimer { Interval = 60000 };
+            watchTimer.Tick += delegate { WatchDevices(); };
+            watchTimer.Start();
 
             NetworkChange.NetworkAddressChanged += delegate { lastPublicFetch = DateTime.MinValue; SafeRefresh(); };
             NetworkChange.NetworkAvailabilityChanged += delegate { lastPublicFetch = DateTime.MinValue; SafeRefresh(); };
@@ -1170,6 +1178,42 @@ namespace CorbolIp
             balloonIsHistory = true;
         }
 
+        DateTime lastWatch;
+        volatile bool watching;
+
+        // Scansione leggera in background; i dispositivi mai visti vanno nel registro eventi (NetDevices) e in una notifica
+        void WatchDevices()
+        {
+            if (demo || !NetDevices.Watch || watching || DateTime.Now - lastWatch < TimeSpan.FromMinutes(NetDevices.WatchMinutes)) return;
+            var f = NetScanForm.Current;
+            if (f != null && f.Busy) return;
+            lastWatch = DateTime.Now;
+            watching = true;
+            var t = new Thread(delegate ()
+            {
+                List<ScanDevice> fresh = null;
+                try { fresh = NetDevices.WatchOnce(() => IsDisposed || !NetDevices.Watch); }
+                catch { }
+                watching = false;
+                if (fresh == null || fresh.Count == 0) return;
+                try
+                {
+                    BeginInvoke(new Action(delegate
+                    {
+                        string text = fresh.Count == 1 ? NetDevices.Describe(fresh[0], null)
+                                    : string.Join("\n", fresh.Take(4).Select(d => NetDevices.Describe(d, null))) + (fresh.Count > 4 ? "\n..." : "");
+                        balloonIsUpdate = balloonIsHistory = false;
+                        tray.ShowBalloonTip(10000, fresh.Count == 1 ? L.T("Nuovo dispositivo in rete", "New device on the network")
+                                                                    : L.F("{0} nuovi dispositivi in rete", "{0} new devices on the network", fresh.Count),
+                                            text + "\n" + L.T("Clicca per vedere i dispositivi.", "Click to see the devices."), ToolTipIcon.Info);
+                        balloonIsDevices = true;
+                    }));
+                }
+                catch { }
+            }) { IsBackground = true, Name = "NetWatch" };
+            t.Start();
+        }
+
         bool welcomeShown;   // la presentazione è già comparsa una volta (setting welcome=1)
 
         void ShowWelcome()
@@ -1520,7 +1564,7 @@ namespace CorbolIp
 
         void DownloadUpdate(string url, string sha, string ver, string page)
         {
-            balloonIsUpdate = balloonIsHistory = false;
+            balloonIsUpdate = balloonIsHistory = balloonIsDevices = false;
             tray.ShowBalloonTip(3000, "CorbolIp", L.F("Download di CorbolIp {0} in corso...", "Downloading CorbolIp {0}...", ver), ToolTipIcon.Info);
             ThreadPool.QueueUserWorkItem(delegate
             {
@@ -1596,7 +1640,7 @@ namespace CorbolIp
         void ShowBalloon()
         {
             var sb = new StringBuilder();
-            balloonIsUpdate = balloonIsHistory = false;
+            balloonIsUpdate = balloonIsHistory = balloonIsDevices = false;
             sb.AppendLine(L.T("IP pubblico", "Public IP") + ": " + publicIp);
             if (vpn != null) sb.AppendLine("VPN: " + vpn.Name + " (" + vpn.IPv4Plain + ")");
             foreach (var l in lines.Take(2))
@@ -1657,7 +1701,36 @@ namespace CorbolIp
         void StartLink()
         {
             Corbol.Link.Handle("status", delegate (List<string> a) { return BuildText(); });
+            // scan: scansione della rete principale, risposta come tabella TSV (fuori dal thread dell'interfaccia: dura qualche secondo)
+            Corbol.Link.Handle("scan", false, delegate (List<string> a) { return NetScanText(); });
             Corbol.Link.Ready();
+        }
+
+        // Per il verbo "scan" di CorbolLink: in un dominio o con la VPN non scansiona (come la finestra, che lì aspetta il clic)
+        static string NetScanText()
+        {
+            if (NetDevices.Corporate())
+                throw new Exception(L.T("Il PC è in un dominio o ha la VPN attiva: la scansione si avvia solo a mano, da CorbolIp > Dispositivi in rete.",
+                                        "The PC is in a domain or the VPN is on: the scan only starts by hand, from CorbolIp > Network devices."));
+            var nets = NetScan.Networks();
+            if (nets.Count == 0) throw new Exception(L.T("Nessuna rete da scansionare.", "No network to scan."));
+            string netKey = NetDevices.NetKey(nets[0]);
+            var found = NetScan.Scan(nets[0], null, null, null);
+            bool first;
+            var fresh = new HashSet<string>(NetDevices.Record(netKey, found, DateTime.Now, out first).Select(NetDevices.DeviceKey));
+            foreach (var d in found.Where(x => fresh.Contains(NetDevices.DeviceKey(x))))
+                NetEvents.Add("NEWDEV", L.F("Nuovo dispositivo in rete: {0}", "New device on the network: {0}", NetDevices.Describe(d, null)));
+            var sb = new StringBuilder("ip\tname\tlabel\ttype\tmanufacturer\tmac\treply_ms\tports\tnew\n");
+            foreach (var d in found)
+            {
+                var k = NetDevices.Find(netKey, NetDevices.DeviceKey(d));
+                sb.Append(string.Join("\t", new[]
+                {
+                    d.Ip.ToString(), d.Name, k != null ? k.Label : "", d.Self ? "this PC" : d.Kind.ToString(), d.Vendor, d.Mac,
+                    d.Rtt >= 0 ? d.Rtt.ToString() : "", string.Join(" ", d.Ports.Select(p => p.ToString())), fresh.Contains(NetDevices.DeviceKey(d)) ? "yes" : ""
+                }.Select(s => (s ?? "").Replace('\t', ' ')))).Append('\n');
+            }
+            return sb.ToString();
         }
 
         void CopyAll()
@@ -1665,7 +1738,7 @@ namespace CorbolIp
             try
             {
                 Clipboard.SetText(BuildText());
-                balloonIsUpdate = balloonIsHistory = false;
+                balloonIsUpdate = balloonIsHistory = balloonIsDevices = false;
                 tray.ShowBalloonTip(1500, "CorbolIp", L.T("Informazioni copiate negli appunti", "Information copied to clipboard"), ToolTipIcon.Info);
             }
             catch { }
@@ -2104,6 +2177,7 @@ namespace CorbolIp
                     if (d.TryGetValue("quality", out v)) NetStats.Enabled = v != "0";
                     welcomeShown = d.ContainsKey("welcome");
                     if (d.TryGetValue("qualityalert", out v)) NetStats.Alerts = v != "0";
+                    if (d.TryGetValue("devwatch", out v)) NetDevices.Watch = v == "1";
                     if (d.TryGetValue("speedtest", out v)) speedServer = v;
                     if (d.TryGetValue("theme", out v) && (v == "auto" || v == "dark" || v == "light")) theme = v;
                     int op;
@@ -2154,6 +2228,7 @@ namespace CorbolIp
                 sb.Append("quality=").Append(NetStats.Enabled ? "1" : "0").Append('\n');
                 if (welcomeShown) sb.Append("welcome=1").Append('\n');
                 sb.Append("qualityalert=").Append(NetStats.Alerts ? "1" : "0").Append('\n');
+                sb.Append("devwatch=").Append(NetDevices.Watch ? "1" : "0").Append('\n');
                 sb.Append("speedtest=").Append(speedServer).Append('\n');
                 foreach (var kv in Settings.Values.OrderBy(k => k.Key)) sb.Append(kv.Key).Append('=').Append(kv.Value).Append('\n');
                 File.WriteAllText(settingsPath, sb.ToString());
