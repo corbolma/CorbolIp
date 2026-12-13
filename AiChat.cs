@@ -12,6 +12,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
+using Corbol;
 
 namespace CorbolIp
 {
@@ -82,7 +83,7 @@ namespace CorbolIp
         {
             if (lblService == null) return;
             var p = AiSettings.CurrentProvider();
-            string s = p != null ? ClaudeCodeProvider.DisplayNameOf(p) : L.T("non configurato", "not set up");
+            string s = p != null ? AiCore.DisplayName(p) : L.T("non configurato", "not set up");
             lblService.Text = L.F("Servizio: {0}", "Service: {0}", s);
             lblService.Invalidate();
         }
@@ -165,7 +166,7 @@ namespace CorbolIp
         // L'assistente locale (modello piccolo) non usa gli strumenti: nelle prove diceva di aver controllato senza farlo.
         // I siti citati dall'utente li controlla comunque CorbolIp (vedi RunAi).
         // Gli strumenti passano solo dalle API (Claude, compatibili OpenAI); Claude Code parte senza strumenti.
-        protected static bool UsesTools(IAiProvider prov) { return prov is AiHttpProvider; }
+        protected static bool UsesTools(IAiEngine prov) { return prov is AiHttpEngine; }
 
         // Primo messaggio della conversazione: i dati e la prima richiesta (in chiaro)
         string FirstMessage(string request)
@@ -251,7 +252,7 @@ namespace CorbolIp
             SetHostEnabled(false);
             ShowAi(head + (prov == LocalAi.Instance && !LocalAi.Instance.Running
                 ? L.T("Avvio dell'assistente locale: la prima volta può richiedere fino a un minuto...", "Starting the local assistant: the first time it can take up to a minute...")
-                : L.F("{0} sta scrivendo...", "{0} is writing...", ClaudeCodeProvider.DisplayNameOf(prov))));
+                : L.F("{0} sta scrivendo...", "{0} is writing...", AiCore.DisplayName(prov))));
 
             // Nel riquadro: il testo dell'assistente e, man mano, i controlli che esegue ("» ping 8.8.8.8 → ...")
             var acc = new StringBuilder();
@@ -270,7 +271,7 @@ namespace CorbolIp
                     if (aiCts == cts) ShowAi(head + shown);
                 });
             };
-            var ccp = prov as ClaudeCodeProvider;
+            var ccp = prov as ClaudeCodeEngine;
             if (ccp != null && ccp.Web)   // ricerche su internet: una riga "» " come i controlli (non entra nella risposta)
                 ccp.ToolUse = use =>
                 {
@@ -388,7 +389,7 @@ namespace CorbolIp
             t.Start();
         }
 
-        static string SentText(IAiProvider prov, AiRequest req, bool anon)
+        static string SentText(IAiEngine prov, AiRequest req, bool anon)
         {
             var sb = new StringBuilder();
             sb.AppendLine(L.F("Servizio: {0}", "Service: {0}", prov.Name) + (prov.SendsTextOutside ? "" : " " + L.T("(sul PC, i dati non escono)", "(on this PC, data does not leave it)")));

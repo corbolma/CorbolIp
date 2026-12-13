@@ -9,6 +9,7 @@ using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
+using Corbol;
 
 namespace CorbolIp
 {
@@ -118,7 +119,7 @@ namespace CorbolIp
 
         protected override Anonymizer BuildAnon()
         {
-            var a = new Anonymizer();
+            var a = AiSettings.NewAnonymizer();
             foreach (var kv in anonValues) a.Add(kv.Key, kv.Value);
             try { a.Add(Environment.MachineName, "PC"); a.Add(Environment.UserName, "USER"); } catch { }
             NetStats.AddPrivateNames(a);

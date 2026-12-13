@@ -10,6 +10,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
+using Corbol;
 
 namespace CorbolIp
 {
@@ -337,7 +338,7 @@ namespace CorbolIp
 
         protected override Anonymizer BuildAnon()
         {
-            var a = new Anonymizer();
+            var a = AiSettings.NewAnonymizer();
             if (snap != null)
             {
                 a.Add(snap.Host, "PC");

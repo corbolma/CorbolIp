@@ -18,6 +18,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
+using Corbol;
 
 namespace CorbolIp
 {
@@ -805,7 +806,7 @@ namespace CorbolIp
 
         protected override Anonymizer BuildAnon()
         {
-            var a = new Anonymizer();
+            var a = AiSettings.NewAnonymizer();
             if (snap == null) return a;
             a.Add(snap.Host, "PC");
             a.Add(snap.Domain, "DOMAIN");
