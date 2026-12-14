@@ -82,6 +82,8 @@ test-netscan.bat               :: test della scansione della rete (--live: scans
 La wiki sta in `wiki\` e si pubblica con `publish-wiki.ps1`.
 
 ### Privacy
+
+**Assistente IA e dati personali.** Verso i servizi in rete (Claude, Claude Code, OpenAI, Mistral...) nome del PC e dell'utente, email, telefoni, IBAN, codici fiscali e chiavi partono come segnaposti e tornano veri solo sul PC. Con **Stesse impostazioni in tutte le app Corbol** servizio, chiavi, modelli e dati personali sono in comune con le altre app (`%APPDATA%\Corbol\ai.txt`, chiavi cifrate); si possono scegliere anche da CorbolSuite, pulsante **Assistente IA**.
 CorbolIp non raccoglie dati. Le uniche connessioni esterne sono la richiesta dell'IP pubblico (`api.ipify.org`, con `icanhazip.com` e `checkip.amazonaws.com` come riserva) e, solo se li attivi tu: il ping verso `1.1.1.1` / `8.8.8.8`, l'IP pubblico IPv6 (`api6.ipify.org`, riserva `ipv6.icanhazip.com`) e il controllo degli aggiornamenti (`api.github.com`). Il test velocità contatta `speed.cloudflare.com` (o il server indicato) solo quando premi *Avvia*. La diagnosi rete, solo quando la apri, fa ping al router e a `1.1.1.1` / `8.8.8.8`, una richiesta DNS e due richieste web (`www.msftconnecttest.com`, lo stesso controllo usato da Windows, e `www.cloudflare.com/cdn-cgi/trace`). *Dispositivi in rete* parla solo con la rete locale, quando apri la finestra o, se accendi l'avviso, ogni 15 minuti. L'assistente locale scarica modello e llama.cpp da `huggingface.co` e `github.com` solo quando premi *Scarica*, e poi lavora senza rete. Un assistente remoto, solo se lo scegli e solo quando premi *Spiega*, *Cosa è successo?*, *Prepara segnalazione* o *Chiedi*, riceve i risultati della diagnosi o lo storico (`api.anthropic.com` o l'indirizzo configurato); di default nome del PC, dominio, utente, rete Wi-Fi, MAC, IP pubblico e indirizzi IPv6 vengono sostituiti da segnaposti, e *Cosa viene inviato* mostra il testo esatto.
 
 ---
@@ -129,3 +131,7 @@ CorbolIp does not bundle third-party components. The local assistant downloads t
 
 ## Licenza / License
 [MIT](LICENSE) © 2026 Mauro Corboli
+
+### AI assistant and personal data
+
+**AI assistant and personal data.** Towards online services (Claude, Claude Code, OpenAI, Mistral...) the PC and user name, emails, phone numbers, IBANs, tax codes and keys leave as placeholders and come back real only on this PC. With **Same settings in all Corbol apps** service, keys, models and personal data are shared with the other apps (`%APPDATA%\Corbol\ai.txt`, keys encrypted); they can also be chosen from CorbolSuite, **AI assistant** button.
