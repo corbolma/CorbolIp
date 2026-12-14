@@ -160,7 +160,7 @@ namespace CorbolIp
             y += 40;
 
             // ---- compatibile OpenAI ----
-            rOpenAi = new RadioButton { Text = L.T("Servizio compatibile OpenAI (OpenAI, Ollama, LM Studio...)", "OpenAI-compatible service (OpenAI, Ollama, LM Studio...)"), AutoSize = true, Location = new Point(L0, y) };
+            rOpenAi = new RadioButton { Text = L.T("Servizio compatibile OpenAI (OpenAI, Mistral, Groq, Ollama, LM Studio...)", "OpenAI-compatible service (OpenAI, Mistral, Groq, Ollama, LM Studio...)"), AutoSize = true, Location = new Point(L0, y) };
             y += 26;
             cbUrl = new ComboBox { Location = new Point(L1, y), Width = W, DropDownStyle = ComboBoxStyle.DropDown };
             // i servizi già pronti del motore comune (CorbolAi.cs): OpenAI, Mistral, OpenRouter, Groq, Ollama, LM Studio
