@@ -128,7 +128,7 @@ Sotto i controlli c'è la **conclusione**, ad esempio *Nessun problema trovato*,
 - Il report contiene anche gli eventi di rete delle ultime 24 ore (vedi *Registro eventi*) e, dalla 1.9.0, lo storico della qualità: i valori normali della rete in uso e un riassunto degli ultimi 7 giorni (vedi *Storico rete*). Così l'assistenza vede subito se il problema è nuovo o ricapita.
 
 ## Assistente AI
-Facoltativo e **spento di default**. Si attiva da **Assistente AI...** nel menu, con la spunta *Usa l'assistente AI nella diagnosi rete*. Da quel momento nella finestra Diagnosi rete (e, dalla 1.9.0, in Storico rete) compaiono:
+Facoltativo e **spento di default**. Si attiva da **Assistente AI...** nel menu, con la spunta *Usa l'assistente IA nella diagnosi rete*. Da quel momento nella finestra Diagnosi rete (e, dalla 1.9.0, in Storico rete) compaiono:
 - **Spiega**: l'assistente legge i risultati e spiega in parole semplici cosa significano e cosa fare (in Storico rete il pulsante si chiama **Cosa è successo?**);
 - **Prepara segnalazione**: scrive un testo per l'assistenza. La descrizione del problema si può scrivere nella casella delle domande; se manca e non hai ancora chiesto niente, la finestra la chiede (facoltativa). **Copia report** copia la segnalazione insieme a tutti i dati tecnici;
 - la casella **Chiedi**: fai una domanda con parole tue, ad esempio *perché Teams si blocca?* o *il problema è il Wi-Fi o il provider?*. Invio manda la domanda, Maiusc+Invio va a capo. La conversazione continua: Spiega, Prepara segnalazione e le domande tengono conto di quello che è già stato detto;
