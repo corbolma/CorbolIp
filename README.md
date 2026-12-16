@@ -1,6 +1,6 @@
 # Statistiche CorbolIp
 
-Aggiornato il 2026-12-15 (UTC) dalla GitHub Action *Statistiche download*.
+Aggiornato il 2026-12-16 (UTC) dalla GitHub Action *Statistiche download*.
 
 ## Download totali per file
 
@@ -21,6 +21,7 @@ Aggiornato il 2026-12-15 (UTC) dalla GitHub Action *Statistiche download*.
 | v1.3.0 | AppIP-Setup-1.3.0.exe | 3 |
 | v1.2.1 | AppIP-Setup-1.2.1.exe | 3 |
 | v1.2.0 | AppIP-Setup-1.2.0.exe | 3 |
+| v1.18.1 | CorbolIp-Setup-1.18.1.exe | 3 |
 | v1.18.0 | CorbolIp-Setup-1.18.0.exe | 3 |
 | v1.17.0 | CorbolIp-Setup-1.17.0.exe | 3 |
 | v1.16.0 | CorbolIp-Setup-1.16.0.exe | 3 |
@@ -35,12 +36,13 @@ Aggiornato il 2026-12-15 (UTC) dalla GitHub Action *Statistiche download*.
 | v1.1.1 | AppIP-Setup-1.1.1.exe | 3 |
 | v1.1.0 | AppIP-Setup-1.1.0.exe | 3 |
 | v1.0.1 | AppIP-Setup-1.0.1.exe | 2 |
-| | **Totale** | **83** |
+| | **Totale** | **86** |
 
 ## Nuovi download per giorno (ultimi 30 giorni)
 
 | Giorno | Nuovi | Totale |
 |---|---:|---:|
+| 2026-12-16 | 3 | 86 |
 | 2026-12-15 | 3 | 83 |
 | 2026-12-14 | 3 | 80 |
 | 2026-12-13 | 0 | 77 |
@@ -70,12 +72,13 @@ Aggiornato il 2026-12-15 (UTC) dalla GitHub Action *Statistiche download*.
 | 2026-11-18 | 2 | 57 |
 | 2026-11-17 | 0 | 55 |
 | 2026-11-16 | 2 | 55 |
-| 2026-11-15 | 2 | 53 |
 
 ## Visite e clone
 
 | Giorno | Visite | Visitatori unici | Clone | Clone unici |
 |---|---:|---:|---:|---:|
+| 2026-12-15 | 0 | 0 | 31 | 8 |
+| 2026-12-14 | 0 | 0 | 17 | 11 |
 | 2026-12-13 | 0 | 0 | 39 | 14 |
 | 2026-12-12 | 1 | 1 | 22 | 14 |
 | 2026-12-11 | 0 | 0 | 1 | 1 |
@@ -104,7 +107,5 @@ Aggiornato il 2026-12-15 (UTC) dalla GitHub Action *Statistiche download*.
 | 2026-11-18 | 0 | 0 | 21 | 11 |
 | 2026-11-17 | 0 | 0 | 1 | 1 |
 | 2026-11-16 | 0 | 0 | 1 | 1 |
-| 2026-11-15 | 0 | 0 | 39 | 22 |
-| 2026-11-14 | 0 | 0 | 20 | 13 |
 
 Dati completi: [downloads.csv](downloads.csv) · [traffic.csv](traffic.csv)
