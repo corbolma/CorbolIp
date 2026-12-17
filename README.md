@@ -1,6 +1,6 @@
 # Statistiche CorbolIp
 
-Aggiornato il 2026-12-16 (UTC) dalla GitHub Action *Statistiche download*.
+Aggiornato il 2026-12-17 (UTC) dalla GitHub Action *Statistiche download*.
 
 ## Download totali per file
 
@@ -42,6 +42,7 @@ Aggiornato il 2026-12-16 (UTC) dalla GitHub Action *Statistiche download*.
 
 | Giorno | Nuovi | Totale |
 |---|---:|---:|
+| 2026-12-17 | 0 | 86 |
 | 2026-12-16 | 3 | 86 |
 | 2026-12-15 | 3 | 83 |
 | 2026-12-14 | 3 | 80 |
@@ -71,7 +72,6 @@ Aggiornato il 2026-12-16 (UTC) dalla GitHub Action *Statistiche download*.
 | 2026-11-19 | 0 | 57 |
 | 2026-11-18 | 2 | 57 |
 | 2026-11-17 | 0 | 55 |
-| 2026-11-16 | 2 | 55 |
 
 ## Visite e clone
 
