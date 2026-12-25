@@ -1,6 +1,6 @@
 # Statistiche CorbolIp
 
-Aggiornato il 2026-12-24 (UTC) dalla GitHub Action *Statistiche download*.
+Aggiornato il 2026-12-25 (UTC) dalla GitHub Action *Statistiche download*.
 
 ## Download totali per file
 
@@ -42,6 +42,7 @@ Aggiornato il 2026-12-24 (UTC) dalla GitHub Action *Statistiche download*.
 
 | Giorno | Nuovi | Totale |
 |---|---:|---:|
+| 2026-12-25 | 0 | 86 |
 | 2026-12-24 | 0 | 86 |
 | 2026-12-23 | 0 | 86 |
 | 2026-12-22 | 0 | 86 |
@@ -71,12 +72,13 @@ Aggiornato il 2026-12-24 (UTC) dalla GitHub Action *Statistiche download*.
 | 2026-11-27 | 2 | 67 |
 | 2026-11-26 | 0 | 65 |
 | 2026-11-25 | 0 | 65 |
-| 2026-11-24 | 0 | 65 |
 
 ## Visite e clone
 
 | Giorno | Visite | Visitatori unici | Clone | Clone unici |
 |---|---:|---:|---:|---:|
+| 2026-12-24 | 0 | 0 | 16 | 11 |
+| 2026-12-23 | 0 | 0 | 2 | 2 |
 | 2026-12-22 | 0 | 0 | 3 | 2 |
 | 2026-12-21 | 0 | 0 | 18 | 13 |
 | 2026-12-20 | 0 | 0 | 1 | 1 |
@@ -105,7 +107,5 @@ Aggiornato il 2026-12-24 (UTC) dalla GitHub Action *Statistiche download*.
 | 2026-11-27 | 0 | 0 | 3 | 2 |
 | 2026-11-26 | 0 | 0 | 14 | 9 |
 | 2026-11-25 | 0 | 0 | 3 | 2 |
-| 2026-11-24 | 0 | 0 | 21 | 11 |
-| 2026-11-23 | 0 | 0 | 10 | 5 |
 
 Dati completi: [downloads.csv](downloads.csv) · [traffic.csv](traffic.csv)
